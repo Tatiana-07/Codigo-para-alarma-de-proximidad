@@ -1,0 +1,164 @@
+#include <Adafruit_GFX.h>
+#include <Adafruit_ST7735.h>
+#include <SPI.h>
+
+// Pines de la pantalla TFT ST7735
+#define TFT_CS   10
+#define TFT_RST  9
+#define TFT_DC   8
+
+Adafruit_ST7735 tft = Adafruit_ST7735(TFT_CS, TFT_DC, TFT_RST);
+
+// Sensor ultrasonido
+#define TRIG 5
+#define ECHO 6
+
+// Buzzer y LEDs
+#define BUZZER 3
+int leds[] = {A5, A4, A3};
+
+float distancia = 0;
+String mensajeActual = "";
+
+void setup() {
+  Serial.begin(9600);
+
+  // --- Inicialización de pantalla ---
+  tft.initR(INITR_BLACKTAB);
+  tft.fillScreen(ST77XX_BLACK);
+
+  tft.setTextColor(ST77XX_CYAN);
+  tft.setTextSize(2);
+  tft.setCursor(18, 50);
+  tft.println("Proyecto  de");
+  tft.setCursor(30, 65);
+  tft.println(" sensor     de");
+  tft.setCursor(5, 100);
+  tft.println("proximidad");
+  delay(3000);
+
+  // Pantalla limpia y muestra nombre
+  tft.fillScreen(ST77XX_BLACK);
+  tft.setTextColor(ST77XX_MAGENTA);
+  tft.setTextSize(2);
+  tft.setCursor(20, 65);
+  tft.println("Tatiana     Ochoa");
+  delay(2000);
+
+  // Limpieza de pantalla para iniciar el programa
+  tft.fillScreen(ST77XX_BLACK);
+
+  // --- Configuración de pines ---
+  pinMode(TRIG, OUTPUT);
+  pinMode(ECHO, INPUT);
+  pinMode(BUZZER, OUTPUT);
+
+  for (int i = 0; i < 3; i++) {
+    pinMode(leds[i], OUTPUT);
+    digitalWrite(leds[i], LOW);
+  }
+}
+
+void loop() {
+  medirDistancia();
+  Serial.print("Distancia: ");
+  Serial.print(distancia);
+  Serial.println(" cm");
+
+  if (distancia > 0 && distancia <= 9) {
+    mostrarMensaje("Se choco!", ST77XX_RED);
+    blink();
+  } 
+  else if (distancia > 9 && distancia <= 16) {
+    mostrarMensaje("Frene!!!", ST77XX_ORANGE);
+    rojo();
+  } 
+  else if (distancia > 16 && distancia <= 25) {
+    mostrarMensaje("Cuidado!", ST77XX_YELLOW);
+    amarillo();
+  } 
+  else if (distancia > 25) {
+    mostrarMensaje("Avance!!!", ST77XX_GREEN);
+    verde();
+  }
+
+  delay(150);
+}
+
+// --- Función para medir distancia ---
+void medirDistancia() {
+  digitalWrite(TRIG, LOW);
+  delayMicroseconds(2);
+  digitalWrite(TRIG, HIGH);
+  delayMicroseconds(10);
+  digitalWrite(TRIG, LOW);
+
+  long duracion = pulseIn(ECHO, HIGH);
+  distancia = duracion / 58.2;
+}
+
+// --- Mostrar mensaje solo si cambia ---
+void mostrarMensaje(String nuevoMensaje, uint16_t color) {
+  if (nuevoMensaje != mensajeActual) {
+    tft.fillRect(0, 30, 160, 40, ST77XX_BLACK);
+    tft.setTextColor(color);
+    tft.setTextSize(2);
+    tft.setCursor(10, 40);
+    tft.println(nuevoMensaje);
+    mensajeActual = nuevoMensaje;
+  }
+}
+
+// --- Función para barra y alarma de colisión ---
+void blink() {
+  // Barra de color
+  tft.fillRect(30, 120, 16, 10, ST77XX_RED);
+  tft.fillRect(46, 110, 16, 20, ST77XX_BLACK);
+  tft.fillRect(62, 100, 16, 30, ST77XX_BLACK);
+  tft.fillRect(78, 90, 16, 40, ST77XX_BLACK);
+
+  digitalWrite(BUZZER, HIGH);
+  digitalWrite(leds[0], HIGH);
+  delay(100);
+  digitalWrite(leds[0], LOW);
+  delay(100);
+}
+
+// --- Función zona roja ---
+void rojo() {
+  tft.fillRect(30, 120, 16, 10, ST77XX_RED);
+  tft.fillRect(46, 110, 16, 20, ST77XX_ORANGE);
+  tft.fillRect(62, 100, 16, 30, ST77XX_BLACK);
+  tft.fillRect(78, 90, 16, 40, ST77XX_BLACK);
+
+  digitalWrite(BUZZER, LOW);
+  digitalWrite(leds[0], HIGH);
+  digitalWrite(leds[1], LOW);
+  digitalWrite(leds[2], LOW);
+}
+
+// --- Función zona amarilla ---
+void amarillo() {
+  tft.fillRect(30, 120, 16, 10, ST77XX_RED);
+  tft.fillRect(46, 110, 16, 20, ST77XX_ORANGE);
+  tft.fillRect(62, 100, 16, 30, ST77XX_YELLOW);
+  tft.fillRect(78, 90, 16, 40, ST77XX_BLACK);
+
+  digitalWrite(BUZZER, LOW);
+  digitalWrite(leds[0], HIGH);
+  digitalWrite(leds[1], HIGH);
+  digitalWrite(leds[2], LOW);
+}
+
+// --- Función zona verde ---
+void verde() {
+  tft.fillRect(30, 120, 16, 10, ST77XX_RED);
+  tft.fillRect(46, 110, 16, 20, ST77XX_ORANGE);
+  tft.fillRect(62, 100, 16, 30, ST77XX_YELLOW);
+  tft.fillRect(78, 90, 16, 40, ST77XX_GREEN);
+
+  digitalWrite(BUZZER, LOW);
+  digitalWrite(leds[0], HIGH);
+  digitalWrite(leds[1], HIGH);
+  digitalWrite(leds[2], HIGH);
+}
